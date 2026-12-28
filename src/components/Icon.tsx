@@ -14,9 +14,17 @@ const paths = {
   degree: <>{box}<path d="M8 16V8.500h4.500M8 12h3.500" /><circle cx="16" cy="9.500" r="1.300" /></>,
   pin: <><path d="M12 21c-5-5.500-7-8-7-11a7 7 0 0 1 14 0c0 3-2 5.500-7 11z" /><circle cx="12" cy="10" r="2.400" /></>,
   bolt: <>{box}<path d="M13 6.500l-4 6h6l-4 5" /></>,
+  play: <path d="M8 5.5v13l10-6.500z" fill="currentColor" />,
+  pause: <path d="M9 6v12M15 6v12" strokeWidth="3" />,
+  stop: <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" />,
+  skip: <path d="M6 6.500v11l8-5.500zM17.500 6.500v11" fill="currentColor" />,
+  bell: <>{box}<path d="M8 15h8c-1-1-1-2-1-4a3 3 0 0 0-6 0c0 2 0 3-1 4zM11.300 17.500h1.400" /></>,
+  plus: <path d="M12 5v14M5 12h14" />,
   update: <>{box}<path d="M12 16.500v-9M8.500 11L12 7.500l3.500 3.500" /></>,
 }
 
-export const Icon = ({ name }: { name: keyof typeof paths }) => (
+export type IconName = keyof typeof paths
+
+export const Icon = ({ name }: { name: IconName }) => (
   <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">{paths[name]}</svg>
 )

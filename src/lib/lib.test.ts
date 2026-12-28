@@ -42,6 +42,17 @@ describe('saved state', () => {
   })
 })
 
+describe('saved presets', () => {
+  const presetsOf = (settings: object) => parseState(JSON.stringify({ ...defaults, settings })).settings.presets
+  it('adds the defaults to saves made before the Pomodoro existed', () => {
+    expect(presetsOf({ use24h: true })).toEqual(defaults.settings.presets)
+  })
+  it('drops invalid ones, and is never empty', () => {
+    expect(presetsOf({ presets: [{ work: 30, rest: 5 }, { work: 0, rest: 5 }, null] })).toEqual([{ work: 30, rest: 5 }])
+    expect(presetsOf({ presets: [] })).toEqual(defaults.settings.presets)
+  })
+})
+
 describe('routes', () => {
   it('reads the screen and clock', () => {
     expect(parseRoute('#/show/3')).toEqual({ screen: 'show', id: '3' })

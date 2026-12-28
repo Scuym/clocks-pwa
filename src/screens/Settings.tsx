@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Icon } from '../components/Icon.tsx'
+import { Icon, type IconName } from '../components/Icon.tsx'
 import { updateSettings, useAppState, type Settings as Values } from '../lib/store.ts'
+import { isPreset } from '../lib/timer.ts'
 import { searchCity } from '../lib/weather.ts'
 
 const toggles = [
@@ -8,6 +9,40 @@ const toggles = [
   { key: 'keepAwake', icon: 'power', label: 'L’écran reste toujours allumé' },
   { key: 'fahrenheit', icon: 'degree', label: 'Utiliser °F pour la température' },
 ] as const satisfies { key: keyof Values; icon: string; label: string }[]
+
+const Toggle = ({ name, icon, label }: { name: (typeof toggles)[number]['key'] | 'sound'; icon: IconName; label: string }) => (
+  <label className="setting">
+    <Icon name={icon} /><span>{label}</span>
+    <input
+      type="checkbox" role="switch" checked={useAppState().settings[name]}
+      onChange={(event) => updateSettings({ [name]: event.target.checked })}
+    />
+  </label>
+)
+
+const MAX_PRESETS = 6
+
+const PresetForm = ({ onDone }: { onDone: () => void }) => {
+  const { presets } = useAppState().settings
+  const [work, setWork] = useState('30')
+  const [rest, setRest] = useState('5')
+  const preset = { work: Number(work), rest: Number(rest) }
+  const known = presets.some((p) => p.work === preset.work && p.rest === preset.rest)
+  return (
+    <form
+      className="preset-form"
+      onSubmit={(event) => {
+        event.preventDefault()
+        updateSettings({ presets: [...presets, preset].sort((a, b) => a.work - b.work || a.rest - b.rest) })
+        onDone()
+      }}
+    >
+      <label>Travail (min)<input type="number" inputMode="numeric" min="1" max="180" value={work} onChange={(e) => setWork(e.target.value)} /></label>
+      <label>Pause (min)<input type="number" inputMode="numeric" min="1" max="60" value={rest} onChange={(e) => setRest(e.target.value)} /></label>
+      <button className="wide" disabled={known || !isPreset(preset)}>{known ? 'Existe déjà' : 'Ajouter'}</button>
+    </form>
+  )
+}
 
 const CitySearch = ({ onDone }: { onDone: () => void }) => {
   const [query, setQuery] = useState('')
@@ -64,13 +99,15 @@ const checkForUpdate = async () => {
   return registration.installing || registration.waiting ? 'Installation…' : 'À jour'
 }
 
+type Section = 'city' | 'charging' | 'preset'
+
 export const Settings = ({ onClose }: { onClose: () => void }) => {
   const { settings } = useAppState()
   const dialog = useRef<HTMLDialogElement>(null)
-  const [section, setSection] = useState<'city' | 'charging' | null>(null)
+  const [section, setSection] = useState<Section | null>(null)
   const [update, setUpdate] = useState('')
   useEffect(() => dialog.current?.showModal(), [])
-  const toggleSection = (name: 'city' | 'charging') => setSection(section === name ? null : name)
+  const toggleSection = (name: Section) => setSection(section === name ? null : name)
 
   return (
     <dialog ref={dialog} className="settings" onClose={onClose} aria-labelledby="settings-title">
@@ -80,15 +117,31 @@ export const Settings = ({ onClose }: { onClose: () => void }) => {
       </header>
 
       <section>
-        {toggles.map(({ key, icon, label }) => (
-          <label key={key} className="setting">
-            <Icon name={icon} /><span>{label}</span>
-            <input
-              type="checkbox" role="switch" checked={settings[key]}
-              onChange={(event) => updateSettings({ [key]: event.target.checked })}
-            />
-          </label>
+        {toggles.map(({ key, icon, label }) => <Toggle key={key} name={key} icon={icon} label={label} />)}
+      </section>
+
+      <h3>Pomodoro</h3>
+      <section>
+        {settings.presets.map((preset) => (
+          <div key={`${preset.work}-${preset.rest}`} className="setting">
+            <Icon name="clock" /><span>{preset.work} min</span><span className="value">pause {preset.rest} min</span>
+            {settings.presets.length > 1 && (
+              <button
+                className="remove" aria-label={`Supprimer ${preset.work} min, pause ${preset.rest} min`}
+                onClick={() => updateSettings({ presets: settings.presets.filter((p) => p !== preset) })}
+              >
+                <Icon name="close" />
+              </button>
+            )}
+          </div>
         ))}
+        {settings.presets.length < MAX_PRESETS && (
+          <button className="setting" aria-expanded={section === 'preset'} onClick={() => toggleSection('preset')}>
+            <Icon name="plus" /><span>Ajouter une durée</span><Icon name="right" />
+          </button>
+        )}
+        {section === 'preset' && <PresetForm onDone={() => setSection(null)} />}
+        <Toggle name="sound" icon="bell" label="Son de fin" />
       </section>
 
       <section>

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { layouts } from '../layouts/index.tsx'
 import { findFont } from '../lib/fonts.ts'
 import { attachBackground } from '../lib/renderer.ts'
@@ -13,7 +13,7 @@ export const Background = ({ id }: { id: string }) => {
 }
 
 /** A clock at any size, from thumbnail to full screen: everything in it scales with its box. */
-export const ClockFace = ({ clock }: { clock: Clock }) => {
+export const ClockFace = ({ clock, children }: { clock: Clock; children?: ReactNode }) => {
   const { use24h, fahrenheit, city } = useAppState().settings
   const now = useNow()
   const celsius = useTemperature(city)
@@ -21,13 +21,14 @@ export const ClockFace = ({ clock }: { clock: Clock }) => {
   return (
     <div className="face">
       <Background id={clock.background} />
-      <div className="layout" style={{ color: clock.color, fontFamily: findFont(clock.font).family }}>
+      <div className={`layout layout-${clock.layout}`} style={{ color: clock.color, fontFamily: findFont(clock.font).family }}>
         <Component
           now={now}
           use24h={use24h}
           temperature={celsius === null ? null : formatTemperature(celsius, fahrenheit)}
           city={city?.name ?? null}
         />
+        {children}
       </div>
     </div>
   )
